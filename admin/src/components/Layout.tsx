@@ -11,8 +11,13 @@ export default function Layout() {
   const [moreOpen, setMoreOpen] = useState(false);
   const who = useWhoAmI();
 
+  // Pinned to the screen so the page itself never scrolls; only <main> does.
+  // As a Home Screen app on iOS 26 the page could otherwise slide up under the
+  // status bar, taking the top bar with it, and iOS blurs whatever sits behind
+  // the clock. No safe-area padding here: `.app-topbar` and `.app-sidebar`
+  // already reserve the strip, in the top bar's own background colour.
   return (
-    <div className="flex h-full min-h-0">
+    <div className="fixed inset-0 flex bg-background">
       <div className="hidden md:flex">
         <Sidebar />
       </div>

@@ -1,5 +1,6 @@
 import { Routes, Route, Navigate } from 'react-router-dom';
 import Layout from '@/components/Layout';
+import PinnedScreen from '@/components/PinnedScreen';
 import { landingFor } from '@/components/nav';
 import { WhoAmIProvider } from '@/lib/whoami';
 import { Toaster } from '@/components/ui/sonner';
@@ -37,7 +38,7 @@ import PartnerInviteDrawer from '@/pages/PartnerInviteDrawer';
 export function App() {
   return (
     <>
-      <WhoAmIProvider fallback={<div className="p-8">Loading…</div>}>
+      <WhoAmIProvider fallback={<PinnedScreen><div className="p-8">Loading…</div></PinnedScreen>}>
         {(who) => {
           // The dashboard is not part of the read-only floor, so a role holding
           // only that floor is sent to the first page it can actually open
