@@ -29,6 +29,7 @@ export type DiscountKind = 'guild' | 'promo' | 'adjusted' | 'desk' | 'none';
 export const TIER_NAMES: Record<GuildTier, string> = {
   initiate: 'Initiate',
   adventurer: 'Adventurer',
+  pathfinder: 'Pathfinder',
   guildmaster: 'Guildmaster',
 };
 

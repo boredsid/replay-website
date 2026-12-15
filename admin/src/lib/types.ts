@@ -1,7 +1,7 @@
 export type PaymentStatus = 'confirmed' | 'pending' | 'cancelled';
 export type PassType = 'oneshot' | 'campaign';
 /** Guild Path membership level, as it stood when the pass was bought. */
-export type GuildTier = 'initiate' | 'adventurer' | 'guildmaster';
+export type GuildTier = 'initiate' | 'adventurer' | 'pathfinder' | 'guildmaster';
 export type Day = 'day1' | 'day2';
 export type PartnerKind = 'booth' | 'community_engagement' | 'sponsorship';
 export type PartnerPackageKey = 'standard_booth' | 'community_booth' | 'standard_engagement' | 'patron_engagement';

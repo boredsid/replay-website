@@ -316,6 +316,48 @@ describe('handleRegister', () => {
     expect(sendEmail).not.toHaveBeenCalled();
   });
 
+  it('pathfinder: applies the 50% BGC sends and records the tier', async () => {
+    (fetchGuildStatus as any).mockResolvedValue({
+      tier: 'pathfinder', active: true, label: 'Pathfinder', replay_discount: { percent: 50, max_inr: null },
+    });
+    const cap: any = {};
+    (serviceClient as any).mockReturnValue(mockSupabase({ existingUser: { phone: '9876543210', name: 'A', email: 'a@b.c' }, capture: cap }));
+    const req = new Request('http://x/api/register', { method: 'POST', body: validBody({ pass_type: 'campaign', days: ['day1', 'day2'] }) });
+    const res = await handleRegister(req, mockEnv());
+    const body: any = await res.json();
+    expect(res.status).toBe(200);
+    expect(body.discount_applied).toBe(700);
+    expect(body.final_amount).toBe(700);
+    expect(cap.reg.guild_tier_at_purchase).toBe('pathfinder');
+    expect(cap.reg.payment_status).toBe('pending');
+  });
+
+  it("BGC's replay_discount overrides the tier table: an Adventurer on the new plan gets 25%, not the cap", async () => {
+    (fetchGuildStatus as any).mockResolvedValue({
+      tier: 'adventurer', active: true, replay_discount: { percent: 25, max_inr: null },
+    });
+    const cap: any = {};
+    (serviceClient as any).mockReturnValue(mockSupabase({ existingUser: { phone: '9876543210', name: 'A', email: 'a@b.c' }, capture: cap }));
+    const req = new Request('http://x/api/register', { method: 'POST', body: validBody({ pass_type: 'campaign', days: ['day1', 'day2'] }) });
+    const body: any = await (await handleRegister(req, mockEnv())).json();
+    expect(body.discount_applied).toBe(350);
+    expect(body.final_amount).toBe(1050);
+    expect(cap.reg.guild_tier_at_purchase).toBe('adventurer');
+  });
+
+  it('a plan worth 0% at REPLAY records no tier and charges full price', async () => {
+    (fetchGuildStatus as any).mockResolvedValue({
+      tier: 'initiate', active: true, replay_discount: { percent: 0, max_inr: null },
+    });
+    const cap: any = {};
+    (serviceClient as any).mockReturnValue(mockSupabase({ existingUser: { phone: '9876543210', name: 'A', email: 'a@b.c' }, capture: cap }));
+    const req = new Request('http://x/api/register', { method: 'POST', body: validBody({ pass_type: 'campaign', days: ['day1', 'day2'] }) });
+    const body: any = await (await handleRegister(req, mockEnv())).json();
+    expect(body.discount_applied).toBe(0);
+    expect(body.final_amount).toBe(1400);
+    expect(cap.reg.guild_tier_at_purchase).toBeNull();
+  });
+
   it('prices every ticket but applies a Guildmaster benefit only to the first one', async () => {
     (fetchGuildStatus as any).mockResolvedValue({ tier: 'guildmaster', active: true });
     const cap: any = {};

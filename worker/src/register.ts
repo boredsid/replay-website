@@ -155,7 +155,12 @@ async function evaluateRegistration(
   if (!discountBlocked && guild.active) {
     // A Guild Path membership belongs to the buyer, so its benefit applies to
     // the first ticket rather than every guest ticket in the same booking.
-    guildDiscount = calculateDiscount({ base: ticketPrice, tier: guild.tier, adventurer_cap: pricing.adventurer_cap });
+    guildDiscount = calculateDiscount({
+      base: ticketPrice,
+      tier: guild.tier,
+      adventurer_cap: pricing.adventurer_cap,
+      replay_discount: guild.replay_discount,
+    });
   }
 
   // A refused code is reported back rather than failing the whole request: the

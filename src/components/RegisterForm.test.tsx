@@ -94,6 +94,41 @@ describe('RegisterForm', () => {
     expect(screen.getByText('₹1120')).toBeInTheDocument();
   });
 
+  it("prices a Pathfinder at the 50% BGC sends and names the plan", async () => {
+    mockRoute((u) => u.includes('/api/edition-spots/'), 200, OPEN_SPOTS);
+    mockRoute((u) => u.includes('/api/lookup-phone'), 200, {
+      user: { found: true, name: 'Asha', email: 'a@b.c' },
+      guild: { tier: 'pathfinder', active: true, label: 'Pathfinder', replay_discount: { percent: 50, max_inr: null } },
+      existing_for_edition: { count: 0, has_confirmed: false },
+      discount_blocked: false,
+    });
+    const user = userEvent.setup();
+    render(<RegisterForm {...buildProps()} />);
+    await pickSaturday(user);
+    await user.type(screen.getByLabelText(/^phone$/i), '9876543210');
+    await screen.findByText('Pathfinder (50% off the first ticket)');
+    expect(screen.getByText(/Guild Path \(first ticket\)/)).toBeInTheDocument();
+    expect(screen.getByText('−₹350')).toBeInTheDocument();
+  });
+
+  it('shows no Guild Path line, and no first-pass warning, for a plan worth nothing at REPLAY', async () => {
+    mockRoute((u) => u.includes('/api/edition-spots/'), 200, OPEN_SPOTS);
+    mockRoute((u) => u.includes('/api/lookup-phone'), 200, {
+      user: { found: true, name: 'Asha', email: 'a@b.c' },
+      guild: { tier: 'initiate', active: true, label: 'Initiate', replay_discount: { percent: 0, max_inr: null } },
+      existing_for_edition: { count: 1, has_confirmed: true },
+      discount_blocked: true,
+    });
+    const user = userEvent.setup();
+    render(<RegisterForm {...buildProps()} />);
+    await pickSaturday(user);
+    await user.type(screen.getByLabelText(/^phone$/i), '9876543210');
+    await screen.findByText(/welcome back, asha/i, undefined, { timeout: 2000 });
+    expect(screen.queryByText(/Initiate \(/)).not.toBeInTheDocument();
+    expect(screen.queryByText(/already registered/i)).not.toBeInTheDocument();
+    expect(screen.queryByText(/Guild Path \(first ticket\)/)).not.toBeInTheDocument();
+  });
+
   it('keeps the larger Guild Path benefit and says the two do not stack', async () => {
     mockPromo({
       ...SAVE20,

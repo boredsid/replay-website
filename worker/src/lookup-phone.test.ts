@@ -98,6 +98,18 @@ describe('handleLookupPhone', () => {
     expect(body.discount_blocked).toBe(false);
   });
 
+  it("hands the browser BGC's label and replay_discount so the form can price the plan", async () => {
+    (serviceClient as any).mockReturnValue(mockSupabase({ user: null, existingRegs: [] }));
+    const guild = { tier: 'pathfinder', active: true, label: 'Pathfinder', replay_discount: { percent: 50, max_inr: null } };
+    (fetchGuildStatus as any).mockResolvedValue(guild);
+    const req = new Request('http://x/api/lookup-phone', {
+      method: 'POST',
+      body: JSON.stringify({ phone: '9876543210', edition_id: 'e1' }),
+    });
+    const body: any = await (await handleLookupPhone(req, mockEnv())).json();
+    expect(body.guild).toEqual(guild);
+  });
+
   it('active guild + prior confirmed reg => discount_blocked=true', async () => {
     (serviceClient as any).mockReturnValue(mockSupabase({
       user: { phone: '9876543210', name: 'Asha', email: 'a@b.c' },

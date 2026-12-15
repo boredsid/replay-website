@@ -10,6 +10,7 @@ import {
   promoQuantityMessage,
   winningDiscount,
 } from '../lib/promo';
+import { guildBenefitLabel, guildDiscountFor } from '../lib/guild-discount';
 import { UpiBottomSheet } from './UpiBottomSheet';
 import { SuccessScreen } from './SuccessScreen';
 import { weekdayName } from '../lib/edition-format';
@@ -37,24 +38,9 @@ function sanitize(p: string): string {
   return d.length >= 10 ? d.slice(-10) : '';
 }
 
-function tierLabel(t: string | null) {
-  if (t === 'guildmaster') return 'Guildmaster (first ticket free)';
-  if (t === 'adventurer') return 'Adventurer (first ticket 100% off, ₹1,000 max discount)';
-  if (t === 'initiate') return 'Initiate (20% off the first ticket)';
-  return null;
-}
-
 function computePrice(edition: EditionRow, passType: PassType, days: Day[]): number {
   if (passType === 'campaign') return edition.pricing.campaign;
   return days.length === 1 ? edition.pricing.oneshot : 0;
-}
-
-function computeDiscount(base: number, tier: string | null, cap: number): number {
-  if (!tier) return 0;
-  if (tier === 'initiate') return Math.round(base * 0.2);
-  if (tier === 'adventurer') return Math.min(base, cap);
-  if (tier === 'guildmaster') return base;
-  return 0;
 }
 
 export function RegisterForm({ edition, upiId }: RegisterFormProps) {
@@ -175,9 +161,9 @@ export function RegisterForm({ edition, upiId }: RegisterFormProps) {
 
   const ticketPrice = computePrice(edition, passType, days);
   const subtotal = ticketPrice * quantity;
-  const tier = lookup && lookup.guild.active && !lookup.discount_blocked ? lookup.guild.tier : null;
-  const cap = edition.pricing.adventurer_cap ?? Infinity;
-  const guildDiscount = computeDiscount(ticketPrice, tier, cap);
+  const guildDiscount = lookup && !lookup.discount_blocked
+    ? guildDiscountFor({ ticketPrice, guild: lookup.guild, adventurerCap: edition.pricing.adventurer_cap ?? Infinity })
+    : 0;
   const promoDiscount = promo ? promoDiscountFor({ rule: promo.rule, ticketPrice, quantity }) : 0;
   // The two never stack — the larger one wins, ties going to Guild Path.
   const { amount: discount, source: discountSource } = winningDiscount({ guildDiscount, promoDiscount });
@@ -315,7 +301,9 @@ export function RegisterForm({ edition, upiId }: RegisterFormProps) {
   const day2SoldOut = spots?.day2.sold_out ?? false;
   const bothSoldOut = spots?.both_sold_out ?? false;
   const campaignUnavailable = day1SoldOut || day2SoldOut;
-  const tierMsg = tierLabel(lookup?.guild.tier ?? null);
+  // Null for a plan worth nothing here, which also keeps the "only your first
+  // pass" note away from members who never had a REPLAY discount to lose.
+  const tierMsg = guildBenefitLabel(lookup?.guild);
   const day1Name = weekdayName(edition.start_date);
   const day2Name = weekdayName(edition.end_date);
   const storedNameProtected = Boolean(lookup?.user.found && lookup.user.name);
@@ -332,7 +320,7 @@ export function RegisterForm({ edition, upiId }: RegisterFormProps) {
       {lookup?.user.found && lookup.user.name && (
         <p className="mb-4"><span className="pill pill-green">Welcome back, {lookup.user.name}</span></p>
       )}
-      {lookup?.discount_blocked && (
+      {tierMsg && lookup?.discount_blocked && (
         <div className="card-flat p-4 mb-4 border-[var(--color-pink)]" style={{ background: '#FFF6E0' }}>
           <p className="text-sm font-medium">
             You've already registered for {edition.name}. Guild Path discount only applies to your first pass.

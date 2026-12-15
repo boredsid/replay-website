@@ -128,6 +128,20 @@ changes nothing until a build runs** — push an empty commit to trigger one.
   is 763 items (604 photos, 159 videos) and takes about nine seconds to read
   cold. Thumbnails load from Google, so `img-src` allows
   `*.googleusercontent.com` and `drive.google.com`.
+- **Guild Path discounts** (BGC's membership; four plans from 2026-12-15:
+  Initiate, Adventurer, Pathfinder, Guildmaster). Registration asks BGC's
+  `POST /api/guild-status` about the phone, and the member's **first** ticket
+  gets the discount; a phone that already holds a registration for the edition
+  gets none, so a member cannot split one benefit across repeat bookings.
+  **BGC decides what each plan is worth here:** its answer carries
+  `replay_discount` (`{ percent, max_inr }`), set per plan by BGC's admins, and
+  REPLAY applies it as given — 0% means no Guild Path line at all. Until BGC
+  sends that number, the tier table REPLAY always used stays in force (Initiate
+  20%, Adventurer 100% up to the edition's `adventurer_cap`, Guildmaster 100%).
+  `readGuildStatus` (`worker/src/bgc-client.ts`) keeps only fields it
+  recognises and treats an unknown tier as no membership, since
+  `guild_tier_at_purchase` has a check constraint and an unknown value would
+  lose the booking. The form mirrors the maths in `src/lib/guild-discount.ts`.
 
 ## Admin
 
