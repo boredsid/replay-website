@@ -1,7 +1,7 @@
 // src/lib/types.ts
 export type Day = 'day1' | 'day2';
 export type PassType = 'oneshot' | 'campaign';
-export type GuildTier = 'initiate' | 'adventurer' | 'guildmaster';
+export type GuildTier = 'initiate' | 'adventurer' | 'pathfinder' | 'guildmaster';
 export type RegistrationStatus = 'upcoming' | 'open' | 'sold_out' | 'closed';
 export type SponsorTier = 'title' | 'association' | 'venue' | 'zone' | 'gaming' | 'community';
 export type ScheduleSection = 'always-on' | 'programme' | 'playtesting' | 'publisher-showcase' | 'event-floor';
@@ -151,9 +151,22 @@ export interface ScheduleItemRow {
 }
 
 // Worker response shapes
+/** A Guild Path plan's REPLAY benefit: a percentage of the first ticket, optionally capped in rupees. */
+export interface ApiReplayDiscount {
+  percent: number;
+  max_inr: number | null;
+}
+
 export interface ApiLookupPhoneResponse {
   user: { found: boolean; name: string | null; email: string | null };
-  guild: { tier: GuildTier | null; active: boolean };
+  guild: {
+    tier: GuildTier | null;
+    active: boolean;
+    /** The plan's name as BGC shows it, e.g. "Pathfinder" or "Community host perk". */
+    label?: string;
+    /** What BGC says the plan is worth here; absent from an older BGC worker. */
+    replay_discount?: ApiReplayDiscount;
+  };
   existing_for_edition: { count: number; has_confirmed: boolean };
   discount_blocked: boolean;
 }

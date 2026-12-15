@@ -1,6 +1,6 @@
 // worker/src/pricing.ts
 import type { Day, PassType } from './validation';
-import type { GuildTier } from './bgc-client';
+import type { GuildTier, ReplayDiscount } from './bgc-client';
 
 export interface Pricing {
   oneshot: number;                 // one price for any single-day pass
@@ -38,13 +38,29 @@ export function calculateBasePrice(pricing: Pricing, passType: PassType, days: D
   return pricing.oneshot;
 }
 
+/**
+ * The Guild Path discount on one ticket.
+ *
+ * When BGC sends `replay_discount` it is authoritative: BGC's admins set it per
+ * plan, and it already accounts for which plan the member bought and when. The
+ * tier table below is what REPLAY charged before BGC sent that number, kept for
+ * an older BGC worker; it has no entry for Pathfinder, which no such worker can
+ * report, so an unexpected Pathfinder without a number gets nothing.
+ *
+ * Mirrored in src/lib/guild-discount.ts so the form can re-price locally.
+ */
 export function calculateDiscount(args: {
   base: number;
   tier: GuildTier | null;
   adventurer_cap: number;
+  replay_discount?: ReplayDiscount;
 }): number {
-  const { base, tier, adventurer_cap } = args;
+  const { base, tier, adventurer_cap, replay_discount } = args;
   if (tier === null) return 0;
+  if (replay_discount) {
+    const amount = Math.round((base * replay_discount.percent) / 100);
+    return Math.min(base, amount, replay_discount.max_inr ?? Infinity);
+  }
   if (tier === 'initiate') return Math.round(base * 0.2);
   if (tier === 'adventurer') return Math.min(base, adventurer_cap);
   if (tier === 'guildmaster') return base;

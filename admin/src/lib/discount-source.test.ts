@@ -13,6 +13,14 @@ it('attributes a pass to the Guild Path tier that paid for it', () => {
   });
 });
 
+it('names a Pathfinder, the plan BGC added in Guild Path v2', () => {
+  const reg = { ...BASE, amount_paid: 700, discount_applied: 700, guild_tier_at_purchase: 'pathfinder' as const };
+  expect(describeDiscount(reg)).toEqual({
+    label: 'Guild Path — Pathfinder',
+    detail: '₹700 off at the Pathfinder tier.',
+  });
+});
+
 it('attributes a pass to the promo code when no tier was recorded', () => {
   const reg = { ...BASE, amount_paid: 400, discount_applied: 400, promo_code: 'EARLYBIRD', promo_discount: 400 };
   expect(discountMarker(reg)).toBe('Promo');
